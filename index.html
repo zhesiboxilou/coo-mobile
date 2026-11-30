@@ -207,6 +207,12 @@ function timeLabel(t){
   const md = (d.getMonth() + 1) + '月' + d.getDate() + '日';
   return (d.getFullYear() === now.getFullYear() ? md : d.getFullYear() + '年' + md) + ' ' + hm;
 }
+/* 现在几点（连带星期），喂给模型用 */
+function nowLine(){
+  const d = new Date();
+  const wd = '日一二三四五六'[d.getDay()];
+  return timeLabel(d.getTime()) + ' 星期' + wd;
+}
 function stamp(t){
   if (!t) return;
   if (lastStampT && t - lastStampT < STAMP_GAP) return;
@@ -557,13 +563,14 @@ async function send(){
   let lastReply = '';
   try {
     const history = msgs.slice(-12).map(m => {
+      const body = (m.t ? '【' + timeLabel(m.t) + '】' : '') + m.content;
       if (m.image){
         return { role: m.role, content: [
-          { type: 'text', text: m.content },
+          { type: 'text', text: body },
           { type: 'image_url', image_url: { url: m.image } }
         ]};
       }
-      return { role: m.role, content: m.content };
+      return { role: m.role, content: body };
     });
     const res = await fetch(cfg.base || 'https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -573,7 +580,7 @@ async function send(){
       },
       body: JSON.stringify({
         model: cfg.model || 'deepseek-flash',
-        messages: [{ role: 'system', content: SYS(cfg.memo) }, ...history],
+        messages: [{ role: 'system', content: SYS(cfg.memo) + '\n现在的时间：' + nowLine() + '。每条消息前面【】里的是它发出的时刻，可以据此知道隔了多久。' }, ...history],
         temperature: 1.0,
         max_tokens: 800
       })
