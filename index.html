@@ -51,6 +51,41 @@
   #themes .sw{flex:1 1 28%;min-width:76px;padding:10px 6px;border-radius:12px;border:2px solid var(--line);
     font-size:13px;font-family:inherit}
   #themes .sw.on{border-color:var(--me);box-shadow:0 0 0 2px var(--card) inset}
+
+  /* ---- 多功能菜单 / 素材库 / 拼图 / 商店 ---- */
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:30;align-items:flex-end}
+  .ov.on{display:flex}
+  .pane{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));
+    max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .paneHd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .paneHd b{font-size:16px}
+  .paneHd .sub{margin-left:auto;font-size:13px;color:var(--dim)}
+  .mini{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 12px;font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tool{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border-radius:14px;
+    background:var(--bg);border:1px solid var(--line);color:var(--text);font-size:14px}
+  .tool span{font-size:24px}
+  .pointsbar{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;color:var(--dim)}
+  .pointsbar b{color:var(--text)}
+  .pointsbar button{margin-left:auto}
+  .libgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .libcell{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+  .libcell img{width:100%;height:100%;object-fit:cover;display:block}
+  .libbar{display:none;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+  .shoplist{display:flex;flex-direction:column;gap:10px}
+  .shopitem{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+  .shopitem .em{font-size:24px}
+  .shopitem .nm{font-size:15px}
+  .shopitem .cost{font-size:12px;color:var(--dim)}
+  .shopitem button{margin-left:auto;background:var(--me);border:0;color:#fff;border-radius:10px;padding:8px 14px;font-size:14px}
+  .shopitem button:disabled{opacity:.35}
+  .pzboard{display:grid;gap:1px;width:100%;aspect-ratio:1;background:var(--line);border-radius:10px;overflow:hidden;touch-action:manipulation}
+  .pzboard .pz{background-repeat:no-repeat;background-color:var(--bg)}
+  .pzboard .pz.sel{outline:3px solid var(--me);outline-offset:-3px;z-index:2}
+  .pzboard .pz.ok{animation:pop .35s ease}
+  @keyframes pop{50%{transform:scale(.93)}}
+  .pzfoot{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:var(--dim)}
+  .pzfoot button{margin-left:auto}
 </style>
 </head>
 <body>
@@ -68,11 +103,79 @@
 </div>
 
 <footer>
-  <button class="ghost" id="pic" title="发图">🖼</button>
+  <button class="ghost" id="more" title="更多">≡</button>
   <textarea id="input" rows="1" placeholder="跟小分身说点什么…"></textarea>
   <button id="send">↑</button>
 </footer>
 <input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+
+<div id="tools" class="ov">
+  <div class="pane">
+    <div class="grid">
+      <button class="tool" data-act="album"><span>🖼</span>发图片</button>
+      <button class="tool" data-act="camera"><span>📷</span>拍照</button>
+      <button class="tool" data-act="lib"><span>🗂</span>素材库</button>
+      <button class="tool" data-act="puzzle"><span>🧩</span>拼图</button>
+    </div>
+    <div class="pointsbar">🍬 <b id="pts">0</b> 积分的 <button class="mini" id="shopBtn">商店</button></div>
+    <div class="row" style="display:flex;gap:10px;margin-top:14px">
+      <button class="mini" id="toolsClose" style="flex:1;padding:12px">关掉</button>
+    </div>
+  </div>
+</div>
+
+<div id="lib" class="ov">
+  <div class="pane">
+    <div class="paneHd"><b>COO 素材库</b><button class="mini" id="libClose">关</button></div>
+    <div id="libGrid" class="libgrid"></div>
+    <div class="hint" id="libHint">还没有照片，拍一张留念吧。</div>
+    <div class="libbar" id="libBar">
+      <span>点一张照片，选难度开拼。</span>
+    </div>
+  </div>
+</div>
+
+<div id="diff" class="ov">
+  <div class="pane">
+    <div class="paneHd"><b>挑个难度</b><button class="mini" id="diffClose">算了</button></div>
+    <div id="diffThumb" style="display:flex;justify-content:center;margin-bottom:14px"></div>
+    <div class="shoplist">
+      <button class="shopitem" data-n="4" style="color:var(--text);text-align:left"><span class="em">🙂</span><div><div class="nm">简单 · 4×4</div><div class="cost">拼好 +3 分</div></div></button>
+      <button class="shopitem" data-n="8" style="color:var(--text);text-align:left"><span class="em">😤</span><div><div class="nm">普通 · 8×8</div><div class="cost">拼好 +6 分</div></div></button>
+      <button class="shopitem" data-n="16" style="color:var(--text);text-align:left"><span class="em">🥵</span><div><div class="nm">困难 · 16×16</div><div class="cost">拼好 +9 分</div></div></button>
+    </div>
+    <div class="row" style="display:flex;gap:10px;margin-top:14px">
+      <button class="mini" id="diffShuffle" style="flex:1;padding:12px">换一张</button>
+      <button class="mini" id="diffDel" style="flex:1;padding:12px">删掉这张</button>
+    </div>
+  </div>
+</div>
+
+<div id="shop" class="ov">
+  <div class="pane">
+    <div class="paneHd"><b>喂她一点</b><span class="sub">还有 <b id="pts2">0</b> 分</span><button class="mini" id="shopClose">关</button></div>
+    <div id="shopList" class="shoplist"></div>
+  </div>
+</div>
+
+<div id="puzzle" class="ov">
+  <div class="pane">
+    <div class="paneHd"><b id="pzTitle">拼图</b><button class="mini" id="pzClose">退出</button></div>
+    <div id="pzBoard" class="pzboard"></div>
+    <div class="pzfoot"><span id="pzInfo"></span><button class="mini" id="pzAgain">重来</button></div>
+  </div>
+</div>
+
+<div id="ask" class="ov">
+  <div class="pane">
+    <div class="paneHd"><b>这张存进素材库吗？</b></div>
+    <div class="row" style="display:flex;gap:10px">
+      <button class="mini" id="askYes" style="flex:1;padding:14px">存进素材库</button>
+      <button class="mini" id="askNo" style="flex:1;padding:14px">只发不存</button>
+    </div>
+  </div>
+</div>
 
 <div id="sheet">
   <div class="box">
@@ -511,18 +614,260 @@ function paintState(){
   $('#state').textContent = cfg.key ? ('在的 · ' + (cfg.model || 'deepseek-flash')) : '还没填 key';
 }
 
-$('#pic').onclick = () => $('#file').click();
-$('#file').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
+/* ================= 多功能菜单 · 素材库 · 拼图 · 商店 ================= */
+cfg.points = Number(cfg.points || 0);
+
+function toast(t){
+  const d = document.createElement('div');
+  d.className = 'hint'; d.textContent = t;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  setTimeout(() => d.remove(), 2600);
+}
+function openOv(sel){ const e = $(sel); if (e) e.classList.add('on'); }
+function closeOv(sel){ const e = $(sel); if (e) e.classList.remove('on'); }
+function closeAll(){ ['#tools', '#lib', '#shop', '#puzzle', '#ask', '#diff'].forEach(closeOv); }
+function paintPoints(){
+  const v = cfg.points || 0, a = $('#pts'), b = $('#pts2');
+  if (a) a.textContent = v;
+  if (b) b.textContent = v;
+  document.querySelectorAll('#shopList button[data-cost]').forEach(x => {
+    x.disabled = Number(x.dataset.cost) > v;
+  });
+}
+
+/* 素材库：照片存在 IndexedDB 里，localStorage 放不下大图 */
+const DB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('coo-db', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('photos', mode);
+      const req = fn(tx.objectStore('photos'));
+      tx.oncomplete = () => res(req ? req.result : undefined);
+      tx.onerror = () => rej(tx.error);
+    });
+  };
+  return {
+    add: d => run('readwrite', s => s.add(d)),
+    all: () => run('readonly', s => s.getAll()),
+    del: id => run('readwrite', s => s.delete(id))
+  };
+})();
+
+/* 压到 1024 以内再存，省地方也省流量 */
+function shrink(file, cb){
   const r = new FileReader();
   r.onload = () => {
-    pendingImage = r.result;
-    const d = bubble('me', '【图】', pendingImage);
-    d.dataset.pending = '1';
+    const img = new Image();
+    img.onload = () => {
+      const max = 1024;
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.round(img.width * k), h = Math.round(img.height * k);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(cv.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => cb(r.result);
+    img.src = r.result;
   };
-  r.readAsDataURL(f);
+  r.readAsDataURL(file);
+}
+
+/* ---- ≡ 菜单 ---- */
+$('#more').onclick = () => { paintPoints(); openOv('#tools'); };
+$('#toolsClose').onclick = () => closeOv('#tools');
+$('#tools').onclick = e => { if (e.target.id === 'tools') closeOv('#tools'); };
+document.querySelectorAll('#tools .tool').forEach(b => {
+  b.onclick = () => {
+    const act = b.dataset.act;
+    closeOv('#tools');
+    if (act === 'album') $('#file').click();
+    if (act === 'camera') $('#cam').click();
+    if (act === 'lib'){ paintLib(); openOv('#lib'); }
+    if (act === 'puzzle'){ randomPuzzle(); }
+  };
+});
+
+/* ---- 相册 ---- */
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  shrink(f, async data => {
+    pendingImage = data;
+    const d = bubble('me', '【图】', data);
+    d.dataset.pending = '1';
+    try { await DB.add({ data, t: Date.now() }); } catch(err){}
+  });
   e.target.value = '';
 };
+
+/* ---- 拍照：拍完问一句存不存素材库 ---- */
+let lastShot = null;
+$('#cam').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  shrink(f, data => {
+    pendingImage = data;
+    lastShot = data;
+    const d = bubble('me', '【图】', data);
+    d.dataset.pending = '1';
+    openOv('#ask');
+  });
+  e.target.value = '';
+};
+$('#askYes').onclick = async () => {
+  if (lastShot){ try { await DB.add({ data: lastShot, t: Date.now() }); toast('存进素材库了'); } catch(err){ toast('没存上：' + err.message); } }
+  closeOv('#ask');
+};
+$('#askNo').onclick = () => { closeOv('#ask'); toast('那就不存，只发出去'); };
+
+/* ---- 素材库 ---- */
+$('#libClose').onclick = () => { $('#libBar').style.display = 'none'; closeOv('#lib'); };
+$('#lib').onclick = e => { if (e.target.id === 'lib'){ $('#libBar').style.display = 'none'; closeOv('#lib'); } };
+let libPick = null;
+async function paintLib(){
+  const grid = $('#libGrid');
+  let list = [];
+  try { list = await DB.all(); } catch(e){}
+  list.sort((a, b) => b.t - a.t);
+  grid.innerHTML = '';
+  $('#libHint').style.display = list.length ? 'none' : 'block';
+  list.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'libcell';
+    const im = new Image(); im.src = p.data; d.appendChild(im);
+    d.onclick = () => openDiff(p);
+    grid.appendChild(d);
+  });
+}
+
+/* 分身自己抽一张，打碎了递过来 */
+async function randomPuzzle(){
+  let list = [];
+  try { list = await DB.all(); } catch(e){}
+  if (!list.length){ toast('素材库里还空着，先去拍一张'); return; }
+  openDiff(list[Math.floor(Math.random() * list.length)]);
+}
+function openDiff(p){
+  libPick = p;
+  const th = $('#diffThumb');
+  th.innerHTML = '';
+  const im = new Image();
+  im.src = p.data;
+  im.style.cssText = 'max-width:200px;max-height:200px;border-radius:12px;border:1px solid var(--line)';
+  th.appendChild(im);
+  closeOv('#lib'); closeOv('#tools');
+  openOv('#diff');
+}
+document.querySelectorAll('#diff .shopitem').forEach(b => {
+  b.onclick = () => { if (libPick) startPuzzle(libPick, Number(b.dataset.n)); };
+});
+$('#diffClose').onclick = () => closeOv('#diff');
+$('#diff').onclick = e => { if (e.target.id === 'diff') closeOv('#diff'); };
+$('#diffShuffle').onclick = () => randomPuzzle();
+$('#diffDel').onclick = async () => {
+  if (!libPick) return;
+  if (!confirm('删掉这张？删了就找不回来。')) return;
+  try { await DB.del(libPick.id); } catch(e){}
+  libPick = null; closeOv('#diff'); toast('删掉了');
+};
+
+/* ---- 拼图 ---- */
+const PZ = { url: '', n: 4, tiles: [], sel: -1 };
+function startPuzzle(p, n){
+  PZ.url = p.data; PZ.n = n; PZ.sel = -1;
+  const cnt = n * n;
+  PZ.tiles = Array.from({ length: cnt }, (_, i) => i);
+  for (let k = 0; k < cnt * 4; k++){
+    const a = Math.floor(Math.random() * cnt), b = Math.floor(Math.random() * cnt);
+    const t = PZ.tiles[a]; PZ.tiles[a] = PZ.tiles[b]; PZ.tiles[b] = t;
+  }
+  if (PZ.tiles.every((v, i) => v === i)) PZ.tiles.reverse();
+  closeAll();
+  paintPZ();
+  $('#pzInfo').textContent = '点两块换位置';
+  openOv('#puzzle');
+}
+function paintPZ(){
+  const n = PZ.n, board = $('#pzBoard');
+  board.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+  board.innerHTML = '';
+  PZ.tiles.forEach((tile, idx) => {
+    const d = document.createElement('div');
+    d.className = 'pz';
+    const r = Math.floor(tile / n), c = tile % n;
+    d.style.backgroundImage = 'url("' + PZ.url + '")';
+    d.style.backgroundSize = (n * 100) + '% ' + (n * 100) + '%';
+    d.style.backgroundPosition = ((c / (n - 1)) * 100) + '% ' + ((r / (n - 1)) * 100) + '%';
+    d.onclick = () => tapPZ(idx);
+    board.appendChild(d);
+  });
+  $('#pzTitle').textContent = '拼图 · ' + n + '×' + n;
+}
+function tapPZ(i){
+  const nodes = [...$('#pzBoard').children];
+  if (PZ.sel === i){ nodes[i].classList.remove('sel'); PZ.sel = -1; return; }
+  if (PZ.sel < 0){ PZ.sel = i; nodes[i].classList.add('sel'); return; }
+  const a = PZ.sel;
+  nodes[a].classList.remove('sel');
+  const t = PZ.tiles[a]; PZ.tiles[a] = PZ.tiles[i]; PZ.tiles[i] = t;
+  PZ.sel = -1;
+  paintPZ();
+  if (PZ.tiles.every((v, k) => v === k)) finishPZ();
+}
+function finishPZ(){
+  const add = ({ 4: 3, 8: 6, 16: 9 })[PZ.n] || 3;
+  cfg.points = (cfg.points || 0) + add;
+  save(); paintPoints();
+  [...$('#pzBoard').children].forEach(el => el.classList.add('ok'));
+  $('#pzInfo').textContent = '拼好了！+' + add + ' 分';
+  setTimeout(() => { $('#pzInfo').textContent = '再来一局点「重来」，或者退出'; }, 1800);
+}
+$('#pzClose').onclick = () => closeOv('#puzzle');
+$('#pzAgain').onclick = () => { if (PZ.url) startPuzzle({ data: PZ.url }, PZ.n); };
+
+/* ---- 商店：积分换吃的，买完直接喂她 ---- */
+const SHOP = [
+  { em: '🐟', name: '小鱼干', cost: 2,  say: '（把一小把小鱼干放到你面前）喏，吃吧。' },
+  { em: '🍮', name: '布丁',   cost: 4,  say: '（推过去一个布丁）给你，第一口归你。' },
+  { em: '🍰', name: '小蛋糕', cost: 6,  say: '（放下一块小蛋糕）今天辛苦了，吃甜的。' },
+  { em: '🧋', name: '奶茶',   cost: 8,  say: '（递过来一杯奶茶）三分糖，你的口味。' },
+  { em: '🍱', name: '一整桌', cost: 12, say: '（摆了一整桌）今天我请，坐下吃。' }
+];
+function paintShop(){
+  const box = $('#shopList');
+  box.innerHTML = '';
+  SHOP.forEach(it => {
+    const row = document.createElement('div');
+    row.className = 'shopitem';
+    row.innerHTML = '<span class="em">' + it.em + '</span><div><div class="nm">' + it.name +
+      '</div><div class="cost">' + it.cost + ' 分</div></div>';
+    const b = document.createElement('button');
+    b.textContent = '买';
+    b.dataset.cost = it.cost;
+    b.onclick = () => buyFood(it);
+    row.appendChild(b);
+    box.appendChild(row);
+  });
+  paintPoints();
+}
+function buyFood(it){
+  if ((cfg.points || 0) < it.cost) return;
+  cfg.points -= it.cost;
+  save(); paintPoints();
+  closeAll();
+  ta.value = it.say;
+  send();
+}
+$('#shopBtn').onclick = () => { closeOv('#tools'); paintShop(); openOv('#shop'); };
+$('#shopClose').onclick = () => closeOv('#shop');
+$('#shop').onclick = e => { if (e.target.id === 'shop') closeOv('#shop'); };
 
 const ta = $('#input');
 ta.addEventListener('input', () => {
