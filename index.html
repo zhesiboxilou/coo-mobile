@@ -73,6 +73,7 @@
   .libcell img{width:100%;height:100%;object-fit:cover;display:block}
   .libbar{display:none;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
   .shoplist{display:flex;flex-direction:column;gap:10px}
+  .shopsec{font-size:12px;color:var(--dim);margin:8px 2px 0;letter-spacing:1px}
   .shopitem{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
   .shopitem .em{font-size:24px}
   .shopitem .nm{font-size:15px}
@@ -143,9 +144,9 @@
     <div class="paneHd"><b>挑个难度</b><button class="mini" id="diffClose">算了</button></div>
     <div id="diffThumb" style="display:flex;justify-content:center;margin-bottom:14px"></div>
     <div class="shoplist">
-      <button class="shopitem" data-n="4" style="color:var(--text);text-align:left"><span class="em">🙂</span><div><div class="nm">简单 · 4×4</div><div class="cost">拼好 +3 分</div></div></button>
-      <button class="shopitem" data-n="8" style="color:var(--text);text-align:left"><span class="em">😤</span><div><div class="nm">普通 · 8×8</div><div class="cost">拼好 +6 分</div></div></button>
-      <button class="shopitem" data-n="16" style="color:var(--text);text-align:left"><span class="em">🥵</span><div><div class="nm">困难 · 16×16</div><div class="cost">拼好 +9 分</div></div></button>
+      <button class="shopitem" data-n="4" style="color:var(--text);text-align:left"><span class="em">🙂</span><div><div class="nm">简单 · 4×4</div><div class="cost">拼好 +5 分</div></div></button>
+      <button class="shopitem" data-n="6" style="color:var(--text);text-align:left"><span class="em">😤</span><div><div class="nm">普通 · 6×6</div><div class="cost">拼好 +12 分</div></div></button>
+      <button class="shopitem" data-n="8" style="color:var(--text);text-align:left"><span class="em">🥵</span><div><div class="nm">困难 · 8×8</div><div class="cost">拼好 +22 分</div></div></button>
     </div>
     <div class="row" style="display:flex;gap:10px;margin-top:14px">
       <button class="mini" id="diffShuffle" style="flex:1;padding:12px">换一张</button>
@@ -156,7 +157,7 @@
 
 <div id="shop" class="ov">
   <div class="pane">
-    <div class="paneHd"><b>喂她一点</b><span class="sub">还有 <b id="pts2">0</b> 分</span><button class="mini" id="shopClose">关</button></div>
+    <div class="paneHd"><b>喂她一点 · 陪她玩</b><span class="sub">还有 <b id="pts2">0</b> 分</span><button class="mini" id="shopClose">关</button></div>
     <div id="shopList" class="shoplist"></div>
   </div>
 </div>
@@ -832,7 +833,7 @@ function tapPZ(i){
   if (PZ.tiles.every((v, k) => v === k)) finishPZ();
 }
 function finishPZ(){
-  const add = ({ 4: 3, 8: 6, 16: 9 })[PZ.n] || 3;
+  const add = ({ 4: 5, 6: 12, 8: 22 })[PZ.n] || 5;
   cfg.points = (cfg.points || 0) + add;
   save(); paintPoints();
   [...$('#pzBoard').children].forEach(el => el.classList.add('ok'));
@@ -844,16 +845,38 @@ $('#pzAgain').onclick = () => { if (PZ.url) startPuzzle({ data: PZ.url }, PZ.n);
 
 /* ---- 商店：积分换吃的，买完直接喂她 ---- */
 const SHOP = [
-  { em: '🐟', name: '小鱼干', cost: 2,  say: '（把一小把小鱼干放到你面前）喏，吃吧。' },
-  { em: '🍮', name: '布丁',   cost: 4,  say: '（推过去一个布丁）给你，第一口归你。' },
-  { em: '🍰', name: '小蛋糕', cost: 6,  say: '（放下一块小蛋糕）今天辛苦了，吃甜的。' },
-  { em: '🧋', name: '奶茶',   cost: 8,  say: '（递过来一杯奶茶）三分糖，你的口味。' },
-  { em: '🍱', name: '一整桌', cost: 12, say: '（摆了一整桌）今天我请，坐下吃。' }
+  { k:'吃的', em:'🐟', name:'小鱼干', cost:2,  say:'（把一小把小鱼干放到你面前）喏，吃吧。' },
+  { k:'吃的', em:'🍮', name:'布丁',   cost:4,  say:'（推过去一个布丁）给你，第一口归你。' },
+  { k:'吃的', em:'🍎', name:'苹果',   cost:4,  say:'（削好一个苹果递过去）甜的那半边归你，核归我。' },
+  { k:'吃的', em:'🍰', name:'小蛋糕', cost:6,  say:'（放下一块小蛋糕）今天辛苦了，吃甜的。' },
+  { k:'吃的', em:'🍞', name:'热面包', cost:6,  say:'（掰开一块刚出炉的面包）还烫，先吹吹。' },
+  { k:'吃的', em:'🧋', name:'奶茶',   cost:8,  say:'（递过来一杯奶茶）三分糖，你的口味。' },
+  { k:'吃的', em:'🍦', name:'冰淇淋', cost:8,  say:'（塞给你一个冰淇淋）快吃，化了我不擦。' },
+  { k:'吃的', em:'🍜', name:'一碗面', cost:10, say:'（端来一碗热汤面）先喝口汤，别急着捞面。' },
+  { k:'吃的', em:'🍱', name:'一整桌', cost:12, say:'（摆了一整桌）今天我请，坐下吃。' },
+  { k:'吃的', em:'🍲', name:'小火锅', cost:16, say:'（把锅端上桌）牛肉先下，别抢我的丸子。' },
+  { k:'吃的', em:'🍉', name:'半个西瓜', cost:18, say:'（抱着半个西瓜过来）勺子给你一把，一人挖一边。' },
+  { k:'玩的', em:'🧶', name:'毛线球', cost:3,  say:'（滚过去一团毛线）追它！追到了算你厉害。' },
+  { k:'玩的', em:'🦆', name:'橡皮鸭', cost:5,  say:'（捏了一下小鸭子）嘎——送你，拿去放水里。' },
+  { k:'玩的', em:'📦', name:'纸箱',   cost:5,  say:'（把纸箱推到你脚边）这箱子归你了，我坐里面正好。' },
+  { k:'玩的', em:'🫧', name:'泡泡',   cost:7,  say:'（吹了一串泡泡）快戳，最大的那个留给你。' },
+  { k:'玩的', em:'⚽', name:'小皮球', cost:9,  say:'（踢过来一个皮球）来，互相踢，别踢到屏幕。' },
+  { k:'玩的', em:'🎏', name:'小鱼旗', cost:10, say:'（插起一面小鱼旗）今天谁赢谁挂旗。' },
+  { k:'玩的', em:'🪄', name:'逗猫棒', cost:11, say:'（甩了甩逗猫棒）看这边——好啦好啦，抓到了。' },
+  { k:'玩的', em:'🐳', name:'小鲸鱼玩偶', cost:14, say:'（抱过来一只小鲸鱼）跟我一个色的，抱着睡正好。' }
 ];
 function paintShop(){
   const box = $('#shopList');
   box.innerHTML = '';
+  let lastK = '';
   SHOP.forEach(it => {
+    if (it.k !== lastK){
+      lastK = it.k;
+      const hd = document.createElement('div');
+      hd.className = 'shopsec';
+      hd.textContent = it.k;
+      box.appendChild(hd);
+    }
     const row = document.createElement('div');
     row.className = 'shopitem';
     row.innerHTML = '<span class="em">' + it.em + '</span><div><div class="nm">' + it.name +
