@@ -109,6 +109,7 @@
 </footer>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="libFile" accept="image/*" hidden>
 
 <div id="tools" class="ov">
   <div class="pane">
@@ -129,9 +130,10 @@
   <div class="pane">
     <div class="paneHd"><b>COO 素材库</b><button class="mini" id="libClose">关</button></div>
     <div id="libGrid" class="libgrid"></div>
-    <div class="hint" id="libHint">还没有照片，拍一张留念吧。</div>
+    <div class="hint" id="libHint">还没有照片，点「＋ 收照片」挑一张进来。</div>
     <div class="libbar" id="libBar">
       <span>点一张照片，选难度开拼。</span>
+      <button class="mini" id="libAdd">＋ 收照片</button>
     </div>
   </div>
 </div>
@@ -696,14 +698,13 @@ document.querySelectorAll('#tools .tool').forEach(b => {
   };
 });
 
-/* ---- 相册 ---- */
+/* ---- 相册：只发出去，不进素材库 ---- */
 $('#file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   shrink(f, async data => {
     pendingImage = data;
     const d = bubble('me', '【图】', data);
     d.dataset.pending = '1';
-    try { await DB.add({ data, t: Date.now() }); } catch(err){}
   });
   e.target.value = '';
 };
@@ -729,6 +730,15 @@ $('#askNo').onclick = () => { closeOv('#ask'); toast('那就不存，只发出�
 
 /* ---- 素材库 ---- */
 $('#libClose').onclick = () => { $('#libBar').style.display = 'none'; closeOv('#lib'); };
+$('#libAdd').onclick = () => $('#libFile').click();
+$('#libFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  shrink(f, async data => {
+    try { await DB.add({ data, t: Date.now() }); toast('收进素材库了'); paintLib(); }
+    catch(err){ toast('没存上：' + err.message); }
+  });
+  e.target.value = '';
+};
 $('#lib').onclick = e => { if (e.target.id === 'lib'){ $('#libBar').style.display = 'none'; closeOv('#lib'); } };
 let libPick = null;
 async function paintLib(){
