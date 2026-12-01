@@ -207,11 +207,12 @@ function timeLabel(t){
   const md = (d.getMonth() + 1) + '月' + d.getDate() + '日';
   return (d.getFullYear() === now.getFullYear() ? md : d.getFullYear() + '年' + md) + ' ' + hm;
 }
-/* 现在几点（连带星期），喂给模型用 */
+/* 现在日期和几点（连带星期），喂给模型用 */
 function nowLine(){
-  const d = new Date();
+  const d = new Date(), p = n => String(n).padStart(2, '0');
   const wd = '日一二三四五六'[d.getDay()];
-  return timeLabel(d.getTime()) + ' 星期' + wd;
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+       + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ' 星期' + wd;
 }
 function stamp(t){
   if (!t) return;
@@ -563,7 +564,7 @@ async function send(){
   let lastReply = '';
   try {
     const history = msgs.slice(-12).map(m => {
-      const body = (m.t ? '【' + timeLabel(m.t) + '】' : '') + m.content;
+      const body = (m.role === 'user' && m.t ? '【' + timeLabel(m.t) + '】' : '') + m.content;
       if (m.image){
         return { role: m.role, content: [
           { type: 'text', text: body },
@@ -580,7 +581,7 @@ async function send(){
       },
       body: JSON.stringify({
         model: cfg.model || 'deepseek-flash',
-        messages: [{ role: 'system', content: SYS(cfg.memo) + '\n现在的时间：' + nowLine() + '。每条消息前面【】里的是它发出的时刻，可以据此知道隔了多久。' }, ...history],
+        messages: [{ role: 'system', content: SYS(cfg.memo) + '\n现在的时间：' + nowLine() + '。对方每条消息前面【】里是它发出的时刻，可以据此知道隔了多久。你自己回话时不要写时间标记，也不要把时刻写进正文。' }, ...history],
         temperature: 1.0,
         max_tokens: 800
       })
